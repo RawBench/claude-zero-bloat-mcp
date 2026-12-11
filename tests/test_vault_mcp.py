@@ -179,7 +179,7 @@ class VaultTests(unittest.TestCase):
         done = subprocess.run(
             [sys.executable, str(Path(__file__).resolve().parents[1] / "vault_mcp.py"),
              "verify", receipt["source_id"], "Claim", "Not on the page at all"],
-            capture_output=True, text=True, env=env, cwd=self.root,
+            capture_output=True, text=True, env=env, cwd=self.root, check=False,
         )
         self.assertEqual(done.returncode, 1)
         self.assertNotIn("Traceback", done.stderr)
