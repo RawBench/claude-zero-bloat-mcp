@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import sqlite3
+import sys
 import tempfile
 from datetime import UTC, datetime
 from html.parser import HTMLParser
@@ -403,18 +404,15 @@ def main():
     sub.add_parser("report")
     args = vars(parser.parse_args())
     command = args.pop("command")
-    print(
-        json.dumps(
-            getattr(EvidenceVault(), "vault_" + command)(**args),
-            ensure_ascii=False,
-            indent=2,
-        )
-    )
+    try:
+        result = getattr(EvidenceVault(), "vault_" + command)(**args)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        raise SystemExit(1)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
-    import sys
-
     if len(sys.argv) > 1:
         main()
     else:

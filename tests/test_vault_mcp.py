@@ -169,6 +169,23 @@ class VaultTests(unittest.TestCase):
         self.assertNotIn(str(Path.home()), str(result))
         self.assertIn("~ is a private path", result["content"])
 
+    def test_cli_rejection_prints_a_short_error_not_a_traceback(self):
+        import subprocess
+        import sys
+
+        receipt = self.ingest()
+        env = {**os.environ, "VAULT_DB_PATH": str(self.root / "vault.sqlite3")}
+        self.vault.db.close()
+        done = subprocess.run(
+            [sys.executable, str(Path(__file__).resolve().parents[1] / "vault_mcp.py"),
+             "verify", receipt["source_id"], "Claim", "Not on the page at all"],
+            capture_output=True, text=True, env=env, cwd=self.root,
+        )
+        self.assertEqual(done.returncode, 1)
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertIn("exact_quote must appear verbatim", done.stderr)
+        self.vault = EvidenceVault(self.root / "vault.sqlite3", self.root / "report.md")
+
 
 if __name__ == "__main__":
     unittest.main()
