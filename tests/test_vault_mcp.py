@@ -84,6 +84,20 @@ class VaultTests(unittest.TestCase):
             ],
         )
 
+    def test_multi_word_query_finds_the_passage_without_an_exact_phrase(self):
+        filler = "".join(f"<p>Reference note {i}: review API guidance and status codes.</p>" for i in range(300))
+        self.page.write_text(
+            f"<h1>Docs</h1>{filler}<p>Retry-After-Ms is milliseconds; divide by 1000 to get seconds.</p>{filler}"
+        )
+        receipt = self.ingest()
+        result = self.vault.vault_slice(receipt["source_id"], query="unit of retry delay in milliseconds")
+        self.assertIn("divide by 1000", result["content"])
+
+    def test_query_with_no_matching_word_returns_empty_slice(self):
+        receipt = self.ingest()
+        result = self.vault.vault_slice(receipt["source_id"], query="zebra giraffe")
+        self.assertEqual(result["content"], "")
+
     def test_verify_rejects_search_results(self):
         with patch("vault_mcp.fetch_search", return_value=[]):
             lead = self.vault.vault_search("example")

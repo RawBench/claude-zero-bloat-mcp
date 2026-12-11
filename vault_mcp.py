@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sqlite3
 import sys
 import tempfile
@@ -170,6 +171,28 @@ class PageParser(HTMLParser):
         )
 
 
+def _best_match(content: str, query: str, offset: int, size: int) -> int:
+    """Start of the exact phrase, else of the window holding the most query words."""
+    text = content.casefold()
+    index = text.find(query.casefold(), offset)
+    if index >= 0:
+        return index
+    words = {w for w in re.findall(r"[a-z0-9][a-z0-9-]+", query.casefold()) if len(w) > 2}
+    hits = sorted(
+        (m.start(), w) for w in words for m in re.finditer(re.escape(w), text) if m.start() >= offset
+    )
+    best, best_start = 0, -1
+    for i, (start, _) in enumerate(hits):
+        found = set()
+        for pos, w in hits[i:]:
+            if pos >= start + size:
+                break
+            found.add(w)
+        if len(found) > best:
+            best, best_start = len(found), start
+    return best_start
+
+
 class EvidenceVault:
     def __init__(self, db_path=None, report_path="evidence_report.md"):
         self.db_path = Path(
@@ -308,7 +331,7 @@ class EvidenceVault:
         )
         size = min(max_chars, 4000)
         if query:
-            index = content.casefold().find(query.casefold(), offset)
+            index = _best_match(content, query, offset, size)
             if index < 0:
                 return {
                     "source_id": source_id,
