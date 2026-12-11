@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "vault": {
+      "command": "python",
+      "args": ["vault_mcp.py"]
+    }
+  }
+}

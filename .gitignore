@@ -1,0 +1,7 @@
+.claude-vault/
+.env*
+__pycache__/
+*.py[cod]
+evidence_report.md
+.mypy_cache/
+.ruff_cache/
