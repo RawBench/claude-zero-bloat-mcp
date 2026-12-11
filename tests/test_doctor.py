@@ -34,6 +34,31 @@ class DoctorTests(unittest.TestCase):
             self.assertEqual(len(result), 1)
             self.assertEqual(result[0]["chars"], 400)
 
+    def test_same_tool_result_logged_twice_counts_once_and_names_its_tool(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            call = {
+                "message": {
+                    "id": "m1",
+                    "content": [
+                        {"type": "tool_use", "id": "t1", "name": "mcp__docs__fetch"}
+                    ],
+                }
+            }
+            result = {
+                "message": {
+                    "content": [
+                        {"type": "tool_result", "tool_use_id": "t1", "content": "x" * 800}
+                    ]
+                }
+            }
+            lines = [call, result, result]
+            (Path(tmp) / "session.jsonl").write_text(
+                "\n".join(json.dumps(line) for line in lines)
+            )
+            found = scan_logs(Path(tmp))
+            self.assertEqual(len(found), 1)
+            self.assertEqual(found[0]["tool"], "mcp__docs__fetch")
+
     def test_server_name_overlap_is_identified_as_inferred(self):
         overlaps = server_overlaps({"search-web": {}, "search-docs": {}, "fetch": {}})
         self.assertCountEqual(overlaps["search"], ["search-web", "search-docs"])

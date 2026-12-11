@@ -77,7 +77,16 @@ def scan_logs(root):
                     continue
                 key = message.get("id") or f"{path}:{number}"
                 messages[key] = message
-    results = []
+    names = {}
+    for message in messages.values():
+        for item in (
+            message.get("content", [])
+            if isinstance(message.get("content"), list)
+            else []
+        ):
+            if isinstance(item, dict) and item.get("type") == "tool_use":
+                names[item.get("id")] = item.get("name", "unknown")
+    unique = {}
     for message in messages.values():
         for item in (
             message.get("content", [])
@@ -92,13 +101,14 @@ def scan_logs(root):
                 if isinstance(content, str)
                 else json.dumps(content, ensure_ascii=False)
             )
-            results.append(
-                {
-                    "tool_use_id": redact(str(item.get("tool_use_id", "unknown"))),
-                    "chars": len(content),
-                    "estimated_tokens": (len(content) + 3) // 4,
-                }
-            )
+            tool_id = str(item.get("tool_use_id", "unknown"))
+            unique[tool_id] = {
+                "tool_use_id": redact(tool_id),
+                "tool": names.get(tool_id, "unknown"),
+                "chars": len(content),
+                "estimated_tokens": (len(content) + 3) // 4,
+            }
+    results = list(unique.values())
     return sorted(results, key=lambda item: item["chars"], reverse=True)[:5]
 
 
